@@ -132,8 +132,16 @@ Space 后端出口不是家庭宽带 IP。实测：云端扫码确认后会被�
 - 导入的会话只用于查该账号包裹；删除账号即删会话与缓存。
 - 本仓库所有示例数据虚构；提交代码前扫描人名、站名、取件码、单号、手机号、邮箱、内网 IP。
 
-## 9. 已知未做 / 不要假装支持
+## 9. 拼多多（多多驿站，2026-12-28 实测通）
 
-- 拼多多、京东未接入（京东自提码大概率拿不到；拼多多需浏览器渲染且反爬强）。不要放假入口。
+- 非官方 H5 接口，入口 `m.pinduoduo.net/mdkd/package?tab=ID_CODE`。登录走 cookie 导入：家里浏览器登录拼多多后复制 cookie 导入，关键 cookie `PDDAccessToken`（必须）+ `pdd_user_id`；网页登录可能和手机 App 互挤。云端扫码登录未验证，不要做。实测：家宽扫码登录成功，云端出口同步接口同样 200。
+- 接口：`POST https://api.pinduoduo.com/api/express_trackbox/station/package`，JSON `{"entry_source":"9","dynamic_qrcode":false,"install_token":"","dp_source":"","redirect_app":false}`；`POST /api/express_trackbox/list`，JSON `{"channel":"express","entry_source":"assistant_search","offset":0,"count":20,"status_type":0,"query_type":0}`。请求头 `AccessToken=<PDDAccessToken>` + Cookie + Referer（上入口）+ 移动端 UA。不需要 anti_content 签名。响应 Set-Cookie 有新 PDDAccessToken 要写回。
+- 结构：station 的 `result.count` 为待取数，count=0 时无 `combine_list`；`combine_list[]` 每组 `combine_track_list[]` 为包裹行（tracking_number、order_sn、goods_name、shipping_name、station_name、pick_code 取件码防御性多字段提取）。list 的 `result.track_info_list[]` 字段 shipping_id、tracking_number、order_sn、status_type（400 待取、500 已签收）、goods_name、track_desc。
+- **跨平台合并去重（重要）**：拼多多买的东西常送菜鸟驿站，同一运单号会同时出现在拼多多和菜鸟。以运单号为合并键跨平台只显示一张卡（页签/计数/widget/推送都按合并后）；取件码按实际驿站平台选（菜鸟驿站用菜鸟码、多多驿站用拼多多码，判不出保留菜鸟码并在详情标注另一平台的码）；标题优先非空；任一平台已取不复活；到站只推一次；切卡后两边副本都已取；归属以菜鸟账号为准、脱敏合并后统一做防绕过；任一副本判退回整组不显示。
+- 失败分类：401/失效提示重新导入 cookie；403 风控提示稍后重试不误导重登；空响应保留 last-good。
+
+## 10. 已知未做 / 不要假装支持
+
+- 京东未接入（京东自提码大概率拿不到）。不要放假入口。
 - 空间内直接完成淘宝身份验证（解析 IV 页）未做；家里机器浏览器+短信是已验证路径。
 - 丰巢在云端被 WAF 拦时无自动解法，靠退避等待或家里中转（需用户同意）。
